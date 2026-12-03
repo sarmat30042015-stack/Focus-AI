@@ -3,7 +3,7 @@ from telegram.ext import Application, MessageHandler, filters, ContextTypes, Com
 from groq import AsyncGroq
 import asyncio
 
-TOKEN = "9084353912:AAEDXp-L43rbhzqUFqTQJR1gUl20FOXKryw"
+TOKEN = "9084353912:AAEDxP-L43rbhzqUFgTQJR1gUl20FOXKryw"
 KEY = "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"
 
 client = AsyncGroq(api_key=KEY)
