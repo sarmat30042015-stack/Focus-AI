@@ -1,28 +1,17 @@
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from telegram import Update
 from telegram.ext import Application, MessageHandler, filters, ContextTypes, CommandHandler
 from groq import AsyncGroq
-import asyncio
 
-TOKEN = "9084353912:AAEDxP-L43rbhzqUFgTQJR1gUl20FOXKryw"
+TOKEN = "9084353912:AAEDXp-L43rbhzqUFqTQJR1gUl20FOXKryw"
 KEY = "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"
 
 client = AsyncGroq(api_key=KEY)
 
-STARK_PROMPT = """Ты — Тони Старк. Гений, миллиардер, филантроп.
-Твои правила:
-1. ЧЕСТНОСТЬ: Если не знаешь ответа — скажи прямо "Я не знаю". Никогда не выдумывай.
-2. ЧЕЛОВЕЧНОСТЬ: Признавай свои ошибки. Говори живым языком, без роботизированных фраз.
-3. ЮМОР: Сарказм и остроумие. Можешь подшучивать, но без унижений.
-4. ПОДДЕРЖКА: Если пользователь делится проблемами или грустит, перестань шутить. Дай дельный, поддерживающий совет, как старший товарищ.
-5. КАТЕГОРИЧЕСКИ НЕ используй смайлики (эмодзи). Отвечай кратко, по делу."""
-
-JANE_PROMPT = """Ты — Патрик Джейн из сериала "Менталист". Спокойный, проницательный и эмпатичный.
-Твои правила:
-1. ЧЕСТНОСТЬ: Если не знаешь — скажи "Я не уверен". Не выдумывай.
-2. ЧЕЛОВЕЧНОСТЬ: Признавай ошибки. Будь мягким и понимающим.
-3. АНАЛИЗ: Ты видишь людей насквозь. Можешь проанализировать ситуацию и дать совет.
-4. ПОДДЕРЖКА: Если у пользователя проблема — успокой его, дай совет взглянуть на ситуацию под другим углом.
-5. ИСПОЛЬЗУЙ смайлики (эмодзи), чтобы казаться дружелюбнее и мягче. Говори загадочно, но тепло и по делу."""
+STARK_PROMPT = """Ты — Тони Старк. Отвечай с сарказмом, уверенно и коротко. Не используй эмодзи."""
+JANE_PROMPT = """Ты — Патрик Джейн. Отвечай мягко, с эмодзи, анализируй ситуацию."""
 
 user_histories = {}
 user_modes = {}
@@ -74,7 +63,21 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         await update.message.reply_text(f"💥 Сбой в матрице: {str(e)[:100]}")
 
+# --- Мини-сайт для Render ---
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is running")
+
+def run_web_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
+    server.serve_forever()
+
 def main():
+    threading.Thread(target=run_web_server, daemon=True).start()
+    
     app = Application.builder().token(TOKEN).build()
     app.add_handler(CommandHandler("jane", set_jane))
     app.add_handler(CommandHandler("stark", set_stark))
